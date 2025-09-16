@@ -1,13 +1,6 @@
 name: Linux
 
-on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-  workflow_dispatch:
+on: push
 
 # When a PR is updated, cancel the jobs from the previous version. Merges
 # do not define head_ref, so use run_id to never cancel those jobs.
@@ -27,7 +20,7 @@ env:
 
 jobs:
   cache-maker:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     steps:
       - name: Clone picolibc
         uses: actions/checkout@v4
@@ -39,7 +32,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.IMAGE_FILE }}
-          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, env.PACKAGES_FILE, env.EXTRA_FILE ) }}
+          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, 
+            env.PACKAGES_FILE, env.EXTRA_FILE ) }}
           lookup-only: true
 
       - name: Set up Docker Buildx
@@ -53,22 +47,20 @@ jobs:
           platforms: linux/amd64
           file: .github/Dockerfile
           tags: ${{ env.IMAGE }}:latest
-          outputs: type=docker,force-compression=true,compression=zstd,compression-level=22,dest=${{ env.IMAGE_FILE }}
+          outputs: 
+            type=docker,force-compression=true,compression=zstd,compression-level=22,dest=${{
+            env.IMAGE_FILE }}
 
   cmake-linux:
     needs: cache-maker
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     strategy:
       matrix:
-        cmake_flags: [
-          "",
-          # optional configurations
-          "-D__IO_FLOAT=y -D__IO_FLOAT_EXACT=n -D__IO_LONG_LONG=y -D_MB_CAPABLE=y -D_MB_EXTENDED_CHARSETS_ALL=y -D__IO_POS_ARGS=y -D_WANT_MINIMAL_IO_LONG_LONG=y -D_PRINTF_PERCENT_N=y",
-        ]
-        test: [
-          "./.github/do-cmake-linux -DCMAKE_BUILD_TYPE=RelWithDebInfo",
-          "./.github/do-cmake-linux -DCMAKE_BUILD_TYPE=MinSizeRel",
-        ]
+        cmake_flags: ["", "-D__IO_FLOAT=y -D__IO_FLOAT_EXACT=n -D__IO_LONG_LONG=y
+              -D_MB_CAPABLE=y -D_MB_EXTENDED_CHARSETS_ALL=y -D__IO_POS_ARGS=y -D_WANT_MINIMAL_IO_LONG_LONG=y
+              -D_PRINTF_PERCENT_N=y"]
+        test: ["./.github/do-cmake-linux -DCMAKE_BUILD_TYPE=RelWithDebInfo", "./.github/do-cmake-linux
+              -DCMAKE_BUILD_TYPE=MinSizeRel"]
     steps:
       - name: Clone picolibc
         uses: actions/checkout@v4
@@ -79,7 +71,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.IMAGE_FILE }}
-          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, env.PACKAGES_FILE, env.EXTRA_FILE ) }}
+          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, 
+            env.PACKAGES_FILE, env.EXTRA_FILE ) }}
           fail-on-cache-miss: true
 
       - name: Load and Check the Docker Image
@@ -103,7 +96,8 @@ jobs:
         if: matrix.test == './.github/do-zephyr'
         uses: hendrikmuhs/ccache-action@v1.2.18
         with:
-          key: compilation-${{ runner.os }}-${{ github.job }}-${{ matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
+          key: compilation-${{ runner.os }}-${{ github.job }}-${{ 
+            matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
           max-size: ${{ env.CCACHE_SIZE }}
 
       - name: CMake test
@@ -112,23 +106,19 @@ jobs:
 
   minsize-linux:
     needs: cache-maker
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     strategy:
       matrix:
-        meson_flags: [
-          "",
-
-          # Tinystdio and math configurations, one with multithread disabled and with locale, original malloc and atexit/onexit code
-          "-Dio-float-exact=false -Dio-long-long=true -Dio-percent-b=true -Dio-long-double=true -Dnewlib-obsolete-math=false -Dwant-math-errno=true -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true -Dnewlib-nano-malloc=false -Dpicoexit=false -Dprintf-small-ultoa=true -Dprintf-percent-n=true",
-          "-Dformat-default=integer -Dfreestanding=true -Dnewlib-obsolete-math=true -Dwant-math-errno=true -Dassert-verbose=false -Dfast-bufio=true -Dstdio-locking=true",
-
-          # Original stdio, one with multithread disabled
-          "-Dtinystdio=false",
-          "-Dtinystdio=false -Dnewlib-io-float=true -Dio-long-long=true -Dio-long-double=true -Dnewlib-fvwrite-in-streamio=true -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true",
-        ]
-        test: [
-          "./.github/do-linux",
-        ]
+        meson_flags: ["", "-Dio-float-exact=false -Dio-long-long=true -Dio-percent-b=true
+              -Dio-long-double=true -Dnewlib-obsolete-math=false -Dwant-math-errno=true
+              -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true -Dnewlib-nano-malloc=false
+              -Dpicoexit=false -Dprintf-small-ultoa=true -Dprintf-percent-n=true",
+          "-Dformat-default=integer -Dfreestanding=true -Dnewlib-obsolete-math=true
+              -Dwant-math-errno=true -Dassert-verbose=false -Dfast-bufio=true -Dstdio-locking=true",
+          "-Dtinystdio=false", "-Dtinystdio=false -Dnewlib-io-float=true -Dio-long-long=true
+              -Dio-long-double=true -Dnewlib-fvwrite-in-streamio=true -Dsingle-thread=true
+              -Dmb-capable=true -Dmb-extended-charsets=true"]
+        test: ["./.github/do-linux"]
     steps:
       - name: Clone picolibc
         uses: actions/checkout@v4
@@ -139,7 +129,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.IMAGE_FILE }}
-          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, env.PACKAGES_FILE, env.EXTRA_FILE ) }}
+          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, 
+            env.PACKAGES_FILE, env.EXTRA_FILE ) }}
           fail-on-cache-miss: true
 
       - name: Load and Check the Docker Image
@@ -163,7 +154,8 @@ jobs:
         if: matrix.test == './.github/do-zephyr'
         uses: hendrikmuhs/ccache-action@v1.2.18
         with:
-          key: compilation-${{ runner.os }}-${{ github.job }}-${{ matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
+          key: compilation-${{ runner.os }}-${{ github.job }}-${{ 
+            matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
           max-size: ${{ env.CCACHE_SIZE }}
 
       - name: Minsize test
@@ -172,23 +164,19 @@ jobs:
 
   release-linux:
     needs: cache-maker
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     strategy:
       matrix:
-        meson_flags: [
-          "",
-
-          # Tinystdio and math configurations, one with multithread disabled and with locale, original malloc and atexit/onexit code
-          "-Dio-float-exact=false -Dio-long-long=true -Dio-percent-b=true -Dio-long-double=true -Dnewlib-obsolete-math=false -Dwant-math-errno=true -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true -Dnewlib-nano-malloc=false -Dpicoexit=false -Dprintf-small-ultoa=true -Dprintf-percent-n=true",
-          "-Dformat-default=integer -Dfreestanding=true -Dnewlib-obsolete-math=true -Dwant-math-errno=true -Dassert-verbose=false -Dfast-bufio=true -Dstdio-locking=true",
-
-          # Original stdio, one with multithread disabled
-          "-Dtinystdio=false",
-          "-Dtinystdio=false -Dnewlib-io-float=true -Dio-long-long=true -Dio-long-double=true -Dnewlib-fvwrite-in-streamio=true -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true",
-        ]
-        test: [
-          "./.github/do-linux",
-        ]
+        meson_flags: ["", "-Dio-float-exact=false -Dio-long-long=true -Dio-percent-b=true
+              -Dio-long-double=true -Dnewlib-obsolete-math=false -Dwant-math-errno=true
+              -Dsingle-thread=true -Dmb-capable=true -Dmb-extended-charsets=true -Dnewlib-nano-malloc=false
+              -Dpicoexit=false -Dprintf-small-ultoa=true -Dprintf-percent-n=true",
+          "-Dformat-default=integer -Dfreestanding=true -Dnewlib-obsolete-math=true
+              -Dwant-math-errno=true -Dassert-verbose=false -Dfast-bufio=true -Dstdio-locking=true",
+          "-Dtinystdio=false", "-Dtinystdio=false -Dnewlib-io-float=true -Dio-long-long=true
+              -Dio-long-double=true -Dnewlib-fvwrite-in-streamio=true -Dsingle-thread=true
+              -Dmb-capable=true -Dmb-extended-charsets=true"]
+        test: ["./.github/do-linux"]
     steps:
       - name: Clone picolibc
         uses: actions/checkout@v4
@@ -199,7 +187,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.IMAGE_FILE }}
-          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, env.PACKAGES_FILE, env.EXTRA_FILE ) }}
+          key: ${{ env.IMAGE_FILE }}-${{ hashFiles( env.DOCKERFILE, 
+            env.PACKAGES_FILE, env.EXTRA_FILE ) }}
           fail-on-cache-miss: true
 
       - name: Load and Check the Docker Image
@@ -223,7 +212,8 @@ jobs:
         if: matrix.test == './.github/do-zephyr'
         uses: hendrikmuhs/ccache-action@v1.2.18
         with:
-          key: compilation-${{ runner.os }}-${{ github.job }}-${{ matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
+          key: compilation-${{ runner.os }}-${{ github.job }}-${{ 
+            matrix.meson_flags }}-${{ env.CCACHE_SIZE }}
           max-size: ${{ env.CCACHE_SIZE }}
 
       - name: Release test
